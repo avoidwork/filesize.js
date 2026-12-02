@@ -772,6 +772,15 @@ describe("filesize", () => {
 				assert.throws(() => filesize(1000, { output: "foo" }), TypeError);
 			});
 
+			it("should validate precision and output for zero like any other value", () => {
+				assert.throws(() => filesize(0, { precision: 101 }), TypeError);
+				assert.throws(() => filesize(0, { precision: 0.5 }), TypeError);
+				assert.throws(() => filesize(0, { precision: "3" }), TypeError);
+				assert.throws(() => filesize(0, { output: "foo" }), TypeError);
+				assert.throws(() => filesize(0n, { output: "foo" }), TypeError);
+				assert.strictEqual(filesize(0, { precision: 100.5 }), `0.${"0".repeat(99)} B`);
+			});
+
 			it("should throw TypeError for invalid numeric strings", () => {
 				assert.throws(() => filesize("1_000"), TypeError);
 				assert.throws(() => filesize("1000n"), TypeError);
