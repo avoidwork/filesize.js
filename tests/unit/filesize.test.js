@@ -117,6 +117,24 @@ describe("filesize", () => {
 			const result = filesize(0, { output: "object" });
 			assert.deepStrictEqual(result, { value: 0, symbol: "B", exponent: 0, unit: "B" });
 		});
+
+		it("should preserve the original unit when displaying a custom zero symbol", () => {
+			const options = { output: "object", symbols: { B: "octets" } };
+			assert.deepStrictEqual(filesize(0, options), {
+				value: 0,
+				symbol: "octets",
+				exponent: 0,
+				unit: "B",
+			});
+			assert.deepStrictEqual(filesize(0n, options), filesize(0, options));
+		});
+
+		it("should preserve the original bit unit in full-form zero output", () => {
+			assert.deepStrictEqual(
+				filesize(0, { output: "object", bits: true, fullform: true, fullforms: ["custom bit"] }),
+				{ value: 0, symbol: "custom bit", exponent: 0, unit: "bit" },
+			);
+		});
 	});
 
 	describe("Standards", () => {

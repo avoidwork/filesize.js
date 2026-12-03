@@ -125,6 +125,7 @@ export function handleZeroValue(
 			? STRINGS.symbol[actualStandard].bits[0]
 			: STRINGS.symbol[actualStandard].bytes[0];
 	}
+	const unit = symbol;
 
 	// Apply symbol customization
 	if (symbols[symbol]) {
@@ -151,7 +152,7 @@ export function handleZeroValue(
 	}
 
 	if (output === OBJECT) {
-		return { value, symbol, exponent: 0, unit: symbol };
+		return { value, symbol, exponent: 0, unit };
 	}
 
 	return value + spacer + symbol;
