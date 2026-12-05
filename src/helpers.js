@@ -79,6 +79,7 @@ export function getBaseConfiguration(standard, base) {
  * @param {Object} [localeOptions={}] - Locale formatting options
  * @param {string} [separator=""] - Custom decimal separator
  * @returns {string|Array|Object|number} Formatted result
+ * @throws {TypeError} When precision is out of range (1-100) or output is not a supported format
  */
 export function handleZeroValue(
 	precision,
@@ -96,6 +97,20 @@ export function handleZeroValue(
 	localeOptions = {},
 	separator = EMPTY,
 ) {
+	// Validate precision and output the same way the non-zero path does, so a
+	// zero input throws the documented TypeError instead of a raw RangeError
+	// from toPrecision() or a silently formatted string.
+	if (
+		precision > 0 &&
+		(typeof precision !== "number" || precision < 1 || Math.floor(precision) > 100)
+	) {
+		throw new TypeError(INVALID_PRECISION);
+	}
+
+	if (output !== ARRAY && output !== OBJECT && output !== STRING && output !== EXPONENT) {
+		throw new TypeError(`Invalid output: ${output}`);
+	}
+
 	let value;
 	if (precision > 0) {
 		value = (0).toPrecision(precision);
