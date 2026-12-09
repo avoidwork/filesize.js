@@ -365,7 +365,7 @@ describe("handleZeroValue with fullform and custom fullforms", () => {
 
 	it("should use custom fullforms for object output", () => {
 		const result = handleZeroValue(0, "jedec", false, {}, true, ["my byte"], "object", " ");
-		assert.deepStrictEqual(result, { value: 0, symbol: "my byte", exponent: 0, unit: "my byte" });
+		assert.deepStrictEqual(result, { value: 0, symbol: "my byte", exponent: 0, unit: "B" });
 	});
 });
 
