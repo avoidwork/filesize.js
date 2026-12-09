@@ -1161,6 +1161,74 @@ describe("filesize", () => {
 					assert.strictEqual(objectResult.value, 1.02);
 					assert.strictEqual(objectResult.symbol, "kB");
 				});
+
+				it("should keep an exact whole value with floor and ceil rounding", () => {
+					assert.strictEqual(filesize(59033n, { exponent: 0, roundingMethod: "floor" }), "59033 B");
+					assert.strictEqual(filesize(59031n, { exponent: 0, roundingMethod: "ceil" }), "59031 B");
+					assert.strictEqual(
+						filesize(76745800n, { exponent: 1, roundingMethod: "floor" }),
+						"76745.8 kB",
+					);
+					assert.strictEqual(
+						filesize(246770688n, { base: 2, exponent: 1, roundingMethod: "floor" }),
+						"240987 KiB",
+					);
+				});
+
+				it("should match the number path for every exponent and rounding method", () => {
+					// The invariant the fix restores: a BigInt that is exactly
+					// representable as a number must format identically to that
+					// number. Sampled deterministically so the suite stays fast.
+					const values = [
+						1n,
+						999n,
+						1000n,
+						59033n,
+						59031n,
+						76745800n,
+						246770688n,
+						1023n ** 2n,
+						10n ** 15n - 1n,
+					];
+					const optionSets = [
+						{ exponent: 0 },
+						{ exponent: 1 },
+						{ exponent: 3 },
+						{ exponent: 0, roundingMethod: "floor" },
+						{ exponent: 0, roundingMethod: "ceil" },
+						{ exponent: 1, roundingMethod: "floor" },
+						{ base: 2, exponent: 1, roundingMethod: "floor" },
+						{ bits: true, exponent: 0 },
+						{ standard: "iec", exponent: 2 },
+						{ standard: "jedec", exponent: 1, roundingMethod: "ceil" },
+					];
+
+					for (const value of values) {
+						for (const options of optionSets) {
+							const asNumber = filesize(Number(value), { ...options, output: "object" });
+							const asBigInt = filesize(value, { ...options, output: "object" });
+							assert.strictEqual(
+								asBigInt.value,
+								asNumber.value,
+								`${value} with ${JSON.stringify(options)}: bigint value differs from number`,
+							);
+							assert.strictEqual(
+								asBigInt.exponent,
+								asNumber.exponent,
+								`${value} with ${JSON.stringify(options)}: bigint exponent differs from number`,
+							);
+						}
+					}
+				});
+
+				it("should still scale values above Number.MAX_SAFE_INTEGER", () => {
+					// The fast path must not swallow inputs that are not exactly
+					// representable; those keep the scaled division.
+					const base = filesize(2n ** 53n, { round: 15 });
+					const incremented = filesize(2n ** 53n + 1n, { round: 15 });
+					assert.notStrictEqual(base, incremented);
+					assert.strictEqual(filesize(BigInt("123456789012345678901234567890")), "123456.79 YB");
+				});
 			});
 
 			describe("partial() with BigInt input", () => {
