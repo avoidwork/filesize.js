@@ -790,6 +790,47 @@ describe("filesize", () => {
 				assert.throws(() => filesize(1000, { output: "foo" }), TypeError);
 			});
 
+			it("should validate precision and output for zero like any other value", () => {
+				// filesize() returns early through handleZeroValue() for a zero
+				// input, so the documented TypeErrors have to be raised there too.
+				assert.throws(() => filesize(0, { precision: 101 }), TypeError);
+				assert.throws(() => filesize(0, { precision: 0.5 }), TypeError);
+				assert.throws(() => filesize(0, { precision: "3" }), TypeError);
+				assert.throws(() => filesize(0, { output: "foo" }), TypeError);
+				assert.throws(() => filesize(0n, { output: "foo" }), TypeError);
+				// Valid precision still formats, and floors like toPrecision does.
+				assert.strictEqual(filesize(0, { precision: 100.5 }), `0.${"0".repeat(99)} B`);
+			});
+
+			it("should raise the same TypeError from the zero and non-zero paths", () => {
+				// The two paths validate through one helper, so the message must
+				// match exactly rather than merely being the same error type.
+				const message = (fn) => {
+					try {
+						fn();
+						return "no throw";
+					} catch (error) {
+						return `${error.constructor.name}: ${error.message}`;
+					}
+				};
+
+				for (const precision of [101, 200, 0.5, "3", NaN, null, undefined, {}]) {
+					assert.strictEqual(
+						message(() => filesize(0, { precision })),
+						message(() => filesize(1, { precision })),
+						`precision ${String(precision)}: zero and non-zero paths disagree`,
+					);
+				}
+
+				for (const output of ["foo", "", "Object", null, 1, {}]) {
+					assert.strictEqual(
+						message(() => filesize(0, { output })),
+						message(() => filesize(1, { output })),
+						`output ${String(output)}: zero and non-zero paths disagree`,
+					);
+				}
+			});
+
 			it("should throw TypeError for invalid numeric strings", () => {
 				assert.throws(() => filesize("1_000"), TypeError);
 				assert.throws(() => filesize("1000n"), TypeError);

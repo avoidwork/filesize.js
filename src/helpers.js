@@ -38,6 +38,41 @@ const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 const SHIFT = 10n ** 16n;
 
 /**
+ * Validates the precision option against the documented 1-100 range.
+ * toPrecision() throws a raw RangeError outside that range, so normalize it to
+ * the documented TypeError. Non-integer values are floored, which is what
+ * toPrecision() would do silently.
+ * @param {number} precision - Precision value to validate
+ * @returns {number} The floored precision, safe to pass to toPrecision()
+ * @throws {TypeError} When precision is not a finite number in the range 1-100
+ */
+export function validatePrecision(precision) {
+	if (typeof precision !== "number" || isNaN(precision)) {
+		throw new TypeError(INVALID_PRECISION);
+	}
+	precision = Math.floor(precision);
+	if (precision < 1 || precision > 100) {
+		throw new TypeError(INVALID_PRECISION);
+	}
+
+	return precision;
+}
+
+/**
+ * Validates the output option against the supported format set.
+ * Any other value would silently fall through to the string branch and produce
+ * misleading output.
+ * @param {string} output - Output format to validate
+ * @returns {void}
+ * @throws {TypeError} When output is not array, object, string, or exponent
+ */
+export function validateOutput(output) {
+	if (output !== ARRAY && output !== OBJECT && output !== STRING && output !== EXPONENT) {
+		throw new TypeError(`Invalid output: ${output}`);
+	}
+}
+
+/**
  * Optimized base configuration lookup
  * @param {string} standard - Standard type
  * @param {number} base - Base number
@@ -83,6 +118,7 @@ export function getBaseConfiguration(standard, base) {
  * @param {Object} [localeOptions={}] - Locale formatting options
  * @param {string} [separator=""] - Custom decimal separator
  * @returns {string|Array|Object|number} Formatted result
+ * @throws {TypeError} When precision is out of range (1-100) or output is not a supported format
  */
 export function handleZeroValue(
 	precision,
@@ -100,6 +136,15 @@ export function handleZeroValue(
 	localeOptions = {},
 	separator = EMPTY,
 ) {
+	// Validate before any formatting. filesize() returns here early for a zero
+	// input, so without these the documented TypeErrors would never be raised:
+	// toPrecision() would throw a raw RangeError, and an unknown output would
+	// fall through to the string branch below.
+	if (precision > 0) {
+		validatePrecision(precision);
+	}
+	validateOutput(output);
+
 	let value;
 	if (precision > 0) {
 		value = (0).toPrecision(precision);
@@ -309,13 +354,7 @@ export function applyPrecisionHandling(
 	// Validate precision range. toPrecision() throws a raw RangeError for
 	// values outside 1-100; normalize to a clean TypeError and floor any
 	// non-integer value (which toPrecision would otherwise truncate silently).
-	if (typeof precision !== "number" || isNaN(precision)) {
-		throw new TypeError(INVALID_PRECISION);
-	}
-	precision = Math.floor(precision);
-	if (precision < 1 || precision > 100) {
-		throw new TypeError(INVALID_PRECISION);
-	}
+	precision = validatePrecision(precision);
 
 	let result = value.toPrecision(precision);
 
@@ -645,9 +684,7 @@ export function formatOutput(result, e, u, output, spacer) {
 	// Validate the output option. Any value other than the supported set
 	// (array, object, string, exponent) would silently fall through to the
 	// string branch below and produce misleading output.
-	if (output !== ARRAY && output !== OBJECT && output !== STRING && output !== EXPONENT) {
-		throw new TypeError(`Invalid output: ${output}`);
-	}
+	validateOutput(output);
 
 	if (output === ARRAY) {
 		return result;
