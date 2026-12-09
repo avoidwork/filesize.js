@@ -33,6 +33,10 @@ const STANDARD_CONFIGS = {
 	[JEDEC]: { isDecimal: false, ceil: 1024, actualStandard: JEDEC },
 };
 
+// Hoisted so calculateBigIntValue() does not rebuild them per call.
+const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+const SHIFT = 10n ** 16n;
+
 /**
  * Optimized base configuration lookup
  * @param {string} standard - Standard type
@@ -240,12 +244,24 @@ export function calculateBigIntExponent(num, e, exponent, isDecimal, precision) 
  * @returns {Object} Object with result and e properties
  */
 export function calculateBigIntValue(num, e, isDecimal, bits, ceil, autoExponent = true) {
-	const power = isDecimal ? 10n ** BigInt(3 * e) : 1024n ** BigInt(e);
-	// Scaled division preserves precision above Number.MAX_SAFE_INTEGER.
-	// Multiply by 10^16 before dividing, then scale back down, so the
-	// quotient keeps ~16 significant digits instead of collapsing to a float.
-	const SHIFT = 10n ** 16n;
-	let result = Number((num * SHIFT) / power) / Number(SHIFT);
+	// e is clamped to 0..8 by calculateBigIntExponent(), so the pre-computed
+	// power tables cover every exponent this function can receive.
+	let result;
+	if (num <= MAX_SAFE_BIGINT) {
+		// The input is exactly representable as a number, and so is every
+		// table entry (Number(1024n ** BigInt(e)) === table[e] for e <= 8).
+		// A single division is therefore correctly rounded and bit-identical
+		// to the number path in calculateOptimizedValue(). The scaled division
+		// below rounds twice and turns an exact 59033 into 59032.99999999999,
+		// which Math.floor then drops to 59032.
+		result = Number(num) / (isDecimal ? DECIMAL_POWERS[e] : BINARY_POWERS[e]);
+	} else {
+		// Above Number.MAX_SAFE_INTEGER the input is not exactly representable,
+		// so scale before dividing to keep ~16 significant digits instead of
+		// collapsing to a float. The bigint power is only built on this path.
+		const power = isDecimal ? 10n ** BigInt(3 * e) : 1024n ** BigInt(e);
+		result = Number((num * SHIFT) / power) / Number(SHIFT);
+	}
 
 	if (bits) {
 		result *= 8;
