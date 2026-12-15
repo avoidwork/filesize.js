@@ -176,8 +176,14 @@ export function filesize(
 	val = valueResult.result;
 	e = valueResult.e;
 
-	// Rounding + auto-increment ceiling
-	const rounded = applyRounding(val, ceil, e, round, roundingFunc, autoExponent);
+	// Rounding + auto-increment ceiling. `precision` overrides `round`, so with
+	// a precision (and an auto exponent, which keeps the value at 1 or more)
+	// round to the decimals its significant digits cover instead.
+	const decimals =
+		precisionAdjusted > 0 && autoExponent
+			? Math.max(0, Math.floor(precisionAdjusted) - 1 - Math.floor(Math.log10(val)))
+			: round;
+	const rounded = applyRounding(val, ceil, e, decimals, roundingFunc, autoExponent);
 	result[0] = rounded.value;
 	e = rounded.e;
 
