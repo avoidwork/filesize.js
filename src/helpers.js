@@ -375,6 +375,7 @@ export function applyPrecisionHandling(
 // Number.prototype.toLocaleString() builds a new Intl.NumberFormat on every call, which costs more than the rest of
 // filesize(). The formatters are kept by locale and options instead. A list of locales, or an option whose value is an
 // object or a function, is not kept. The map is emptied when full, so locales taken from user input cannot grow it.
+// Runtimes without the Intl global (QuickJS, Node built without ICU) still have toLocaleString(), so they keep it.
 const LOCALE_FORMATTERS = new Map();
 const LOCALE_FORMATTERS_LIMIT = 100;
 
@@ -386,7 +387,7 @@ const LOCALE_FORMATTERS_LIMIT = 100;
  * @returns {string} Formatted value
  */
 function formatLocale(value, locale, options) {
-	if (typeof value !== "number" || typeof locale !== "string") {
+	if (typeof value !== "number" || typeof locale !== "string" || typeof Intl === "undefined") {
 		return value.toLocaleString(locale, options);
 	}
 
