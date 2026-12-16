@@ -1700,4 +1700,11 @@ describe("precision rounding", () => {
 		assert.strictEqual(filesize(1536, { precision: 2, roundingMethod: "ceil" }), "1.6 kB");
 		assert.strictEqual(filesize(1599, { precision: 2, roundingMethod: "floor" }), "1.5 kB");
 	});
+
+	it("should not let floor or ceil change the last digit of an exact value", () => {
+		assert.strictEqual(filesize(8110, { precision: 4, roundingMethod: "floor" }), "8.110 kB");
+		assert.strictEqual(filesize(4030, { precision: 4, roundingMethod: "ceil" }), "4.030 kB");
+		assert.strictEqual(filesize(8110000000, { precision: 4, roundingMethod: "floor" }), "8.110 GB");
+		assert.strictEqual(filesize(9720, { round: 2, roundingMethod: "ceil" }), "9.72 kB");
+	});
 });

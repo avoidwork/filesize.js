@@ -538,7 +538,14 @@ export function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 	if (p === 1) {
 		r = roundingFunc(val);
 	} else {
-		r = roundingFunc(val * p) / p;
+		let scaled = val * p;
+		// `val * p` can land a few ulps off a whole number (8.11 * 1000 is 8109.999999999999),
+		// which floor and ceil would turn into the wrong last digit
+		const nearest = Math.round(scaled);
+		if (Math.abs(scaled - nearest) <= 4 * Number.EPSILON * Math.abs(scaled)) {
+			scaled = nearest;
+		}
+		r = roundingFunc(scaled) / p;
 	}
 
 	if (r === ceil && e < 8 && autoExponent) {
