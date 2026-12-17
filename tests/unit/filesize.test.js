@@ -1714,4 +1714,37 @@ describe("precision rounding", () => {
 		);
 		assert.strictEqual(filesize(10n ** 27n, { precision: 3 }), "1000 YB");
 	});
+
+	it("should keep the significant digits that precision asks for beyond round", () => {
+		assert.strictEqual(filesize(2887, { precision: 4 }), "2.887 kB");
+		assert.strictEqual(filesize(1536, { precision: 4 }), "1.536 kB");
+		assert.strictEqual(filesize(2516990865000, { precision: 4, round: 1 }), "2.517 TB");
+	});
+
+	it("should not round to round before precision", () => {
+		assert.strictEqual(filesize(1245, { precision: 2 }), "1.2 kB");
+		assert.strictEqual(filesize(1245, { precision: 2, round: 0 }), "1.2 kB");
+		assert.strictEqual(filesize(1536, { precision: 4, round: 0 }), "1.536 kB");
+		assert.strictEqual(filesize(1440, { precision: 2.5 }), "1.4 kB");
+	});
+
+	it("should not move to the next unit when precision does not reach the ceiling", () => {
+		assert.strictEqual(filesize(999499, { precision: 3 }), "999 kB");
+	});
+
+	it("should apply roundingMethod to the significant digits", () => {
+		assert.strictEqual(
+			filesize(8549934659, { base: 2, precision: 4, round: 0, roundingMethod: "floor" }),
+			"7.962 GiB",
+		);
+		assert.strictEqual(filesize(1536, { precision: 2, roundingMethod: "ceil" }), "1.6 kB");
+		assert.strictEqual(filesize(1599, { precision: 2, roundingMethod: "floor" }), "1.5 kB");
+	});
+
+	it("should not let floor or ceil change the last digit of an exact value", () => {
+		assert.strictEqual(filesize(8110, { precision: 4, roundingMethod: "floor" }), "8.110 kB");
+		assert.strictEqual(filesize(4030, { precision: 4, roundingMethod: "ceil" }), "4.030 kB");
+		assert.strictEqual(filesize(8110000000, { precision: 4, roundingMethod: "floor" }), "8.110 GB");
+		assert.strictEqual(filesize(9720, { round: 2, roundingMethod: "ceil" }), "9.72 kB");
+	});
 });
