@@ -372,6 +372,51 @@ export function applyPrecisionHandling(
 	return { value: result, e };
 }
 
+// Number.prototype.toLocaleString() builds a new Intl.NumberFormat on every call, which costs more than the rest of
+// filesize(). The formatters are kept by locale and options instead. A list of locales, or an option whose value is an
+// object or a function, is not kept. The map is emptied when full, so locales taken from user input cannot grow it.
+// Runtimes without the Intl global (QuickJS, Node built without ICU) still have toLocaleString(), so they keep it.
+const LOCALE_FORMATTERS = new Map();
+const LOCALE_FORMATTERS_LIMIT = 100;
+
+/**
+ * Formats a value like value.toLocaleString(locale, options), reusing the Intl.NumberFormat of earlier calls
+ * @param {number|string} value - Value to format
+ * @param {string|string[]} locale - Locale
+ * @param {Object} options - Intl.NumberFormat options
+ * @returns {string} Formatted value
+ */
+function formatLocale(value, locale, options) {
+	if (typeof value !== "number" || typeof locale !== "string" || typeof Intl === "undefined") {
+		return value.toLocaleString(locale, options);
+	}
+
+	let key = locale;
+
+	for (const name in options) {
+		const option = options[name];
+
+		if ((typeof option === "object" && option !== null) || typeof option === "function") {
+			return value.toLocaleString(locale, options);
+		}
+
+		key += `\u0000${name}=${typeof option}:${String(option)}`;
+	}
+
+	let formatter = LOCALE_FORMATTERS.get(key);
+
+	if (formatter === undefined) {
+		if (LOCALE_FORMATTERS.size >= LOCALE_FORMATTERS_LIMIT) {
+			LOCALE_FORMATTERS.clear();
+		}
+
+		formatter = new Intl.NumberFormat(locale, options);
+		LOCALE_FORMATTERS.set(key, formatter);
+	}
+
+	return formatter.format(value);
+}
+
 /**
  * Optimized number formatting with locale, separator, and padding
  * @param {number|string} value - Value to format
@@ -420,7 +465,7 @@ export function applyNumberFormatting(
 	if (locale === true) {
 		result = result.toLocaleString(undefined, localePad);
 	} else if (locale.length > 0) {
-		result = result.toLocaleString(locale, { ...localeOptions, ...localePad });
+		result = formatLocale(result, locale, { ...localeOptions, ...localePad });
 	} else {
 		// Round before separator replacement to ensure excess decimal places
 		// are truncated when pad is also set (fixes padding + separator bug).

@@ -295,6 +295,46 @@ describe("filesize", () => {
 			assert(typeof result === "string");
 			assert(result.includes("1.5"));
 		});
+
+		it("should give the same result when a locale is used again", () => {
+			assert.strictEqual(filesize(1536, { locale: "de" }), "1,54 kB");
+			assert.strictEqual(filesize(1536, { locale: "de" }), "1,54 kB");
+			assert.strictEqual(filesize(1536, { locale: "de", pad: true, round: 1 }), "1,5 kB");
+		});
+
+		it("should not reuse a formatter for option values that only look alike", () => {
+			assert.strictEqual(
+				filesize(1536, { locale: "de", localeOptions: { maximumFractionDigits: null } }),
+				"2 kB",
+			);
+			assert.throws(
+				() => filesize(1536, { locale: "de", localeOptions: { maximumFractionDigits: NaN } }),
+				RangeError,
+			);
+			assert.strictEqual(
+				filesize(1536, { locale: "de", localeOptions: { maximumFractionDigits: "1" } }),
+				"1,5 kB",
+			);
+		});
+
+		it("should read object option values on every call", () => {
+			let digits = 0;
+			const localeOptions = { maximumFractionDigits: { valueOf: () => digits } };
+			assert.strictEqual(filesize(1536, { locale: "de", localeOptions }), "2 kB");
+			digits = 1;
+			assert.strictEqual(filesize(1536, { locale: "de", localeOptions }), "1,5 kB");
+		});
+
+		it("should format with a list of locales", () => {
+			assert.strictEqual(filesize(1536, { locale: ["de", "en"] }), "1,54 kB");
+		});
+
+		it("should keep formatting correctly after more locales than it keeps", () => {
+			for (let i = 0; i < 150; i++) {
+				assert.strictEqual(filesize(1536, { locale: `en-x-p${i}` }), "1.54 kB");
+			}
+			assert.strictEqual(filesize(1536, { locale: "de" }), "1,54 kB");
+		});
 	});
 
 	describe("Full form names", () => {
