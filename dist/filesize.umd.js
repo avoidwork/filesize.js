@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.1.0
+ * @version 11.0.36
  */
 (function(g,f){typeof exports==='object'&&typeof module!=='undefined'?f(exports):typeof define==='function'&&define.amd?define(['exports'],f):(g=typeof globalThis!=='undefined'?globalThis:g||self,f(g.filesize={}));})(this,(function(exports){'use strict';// Error Messages
 const INVALID_NUMBER = "Invalid number";
@@ -433,51 +433,6 @@ function applyPrecisionHandling(
 	return { value: result, e };
 }
 
-// Number.prototype.toLocaleString() builds a new Intl.NumberFormat on every call, which costs more than the rest of
-// filesize(). The formatters are kept by locale and options instead. A list of locales, or an option whose value is an
-// object or a function, is not kept. The map is emptied when full, so locales taken from user input cannot grow it.
-// Runtimes without the Intl global (QuickJS, Node built without ICU) still have toLocaleString(), so they keep it.
-const LOCALE_FORMATTERS = new Map();
-const LOCALE_FORMATTERS_LIMIT = 100;
-
-/**
- * Formats a value like value.toLocaleString(locale, options), reusing the Intl.NumberFormat of earlier calls
- * @param {number|string} value - Value to format
- * @param {string|string[]} locale - Locale
- * @param {Object} options - Intl.NumberFormat options
- * @returns {string} Formatted value
- */
-function formatLocale(value, locale, options) {
-	if (typeof value !== "number" || typeof locale !== "string" || typeof Intl === "undefined") {
-		return value.toLocaleString(locale, options);
-	}
-
-	let key = locale;
-
-	for (const name in options) {
-		const option = options[name];
-
-		if ((typeof option === "object" && option !== null) || typeof option === "function") {
-			return value.toLocaleString(locale, options);
-		}
-
-		key += `\u0000${name}=${typeof option}:${String(option)}`;
-	}
-
-	let formatter = LOCALE_FORMATTERS.get(key);
-
-	if (formatter === undefined) {
-		if (LOCALE_FORMATTERS.size >= LOCALE_FORMATTERS_LIMIT) {
-			LOCALE_FORMATTERS.clear();
-		}
-
-		formatter = new Intl.NumberFormat(locale, options);
-		LOCALE_FORMATTERS.set(key, formatter);
-	}
-
-	return formatter.format(value);
-}
-
 /**
  * Optimized number formatting with locale, separator, and padding
  * @param {number|string} value - Value to format
@@ -526,7 +481,7 @@ function applyNumberFormatting(
 	if (locale === true) {
 		result = result.toLocaleString(undefined, localePad);
 	} else if (locale.length > 0) {
-		result = formatLocale(result, locale, { ...localeOptions, ...localePad });
+		result = result.toLocaleString(locale, { ...localeOptions, ...localePad });
 	} else {
 		// Round before separator replacement to ensure excess decimal places
 		// are truncated when pad is also set (fixes padding + separator bug).
@@ -644,14 +599,7 @@ function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 	if (p === 1) {
 		r = roundingFunc(val);
 	} else {
-		let scaled = val * p;
-		// `val * p` can land a few ulps off a whole number (8.11 * 1000 is 8109.999999999999),
-		// which floor and ceil would turn into the wrong last digit
-		const nearest = Math.round(scaled);
-		if (Math.abs(scaled - nearest) <= 4 * Number.EPSILON * Math.abs(scaled)) {
-			scaled = nearest;
-		}
-		r = roundingFunc(scaled) / p;
+		r = roundingFunc(val * p) / p;
 	}
 
 	if (r === ceil && e < 8 && autoExponent) {
@@ -972,14 +920,8 @@ function filesize(
 	val = valueResult.result;
 	e = valueResult.e;
 
-	// Rounding + auto-increment ceiling. `precision` overrides `round`, so with
-	// a precision (and an auto exponent, which keeps the value at 1 or more)
-	// round to the decimals its significant digits cover instead.
-	const decimals =
-		precisionAdjusted > 0 && autoExponent
-			? Math.max(0, Math.floor(precisionAdjusted) - 1 - Math.floor(Math.log10(val)))
-			: round;
-	const rounded = applyRounding(val, ceil, e, decimals, roundingFunc, autoExponent);
+	// Rounding + auto-increment ceiling
+	const rounded = applyRounding(val, ceil, e, round, roundingFunc, autoExponent);
 	result[0] = rounded.value;
 	e = rounded.e;
 
