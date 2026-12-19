@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.37
+ * @version 11.0.38
  */
 (function(g,f){typeof exports==='object'&&typeof module!=='undefined'?f(exports):typeof define==='function'&&define.amd?define(['exports'],f):(g=typeof globalThis!=='undefined'?globalThis:g||self,f(g.filesize={}));})(this,(function(exports){'use strict';// Error Messages
 const INVALID_NUMBER = "Invalid number";
@@ -391,10 +391,15 @@ function calculateBigIntValue(num, e, isDecimal, bits, ceil, autoExponent = true
  * @param {boolean} isDecimal - Whether using decimal base
  * @param {boolean} bits - Whether calculating bits
  * @param {number} ceil - Ceiling value
- * @param {Function} roundingFunc - Rounding function
+ * @param {Function} roundingFunc - Rounding function (Math.round, Math.floor, Math.ceil)
  * @param {number} round - Round value
  * @param {number} exponent - Forced exponent (-1 for auto)
  * @returns {Object} Object with value and e properties
+ * @remarks When precision pushes the value into scientific notation, the
+ *   exponent is incremented and the value is reformatted with toPrecision(),
+ *   which always rounds to nearest. For floor/ceil, the value is first cut to
+ *   its significant digits with applyRounding() so roundingMethod holds in the
+ *   next unit too; with round the output is unchanged.
  */
 function applyPrecisionHandling(
 	value,
@@ -427,7 +432,14 @@ function applyPrecisionHandling(
 		// Apply precision to the unrounded value; rounding to `round` decimals
 		// first would round twice and discard significant digits.
 		const { result: valueResult } = calculateOptimizedValue(num, e, isDecimal, bits, ceil);
-		result = valueResult.toPrecision(precision);
+		let rounded = valueResult;
+		// toPrecision() rounds to nearest; cut to the significant digits with
+		// floor or ceil first so roundingMethod holds in the next unit too.
+		if (roundingFunc !== Math.round) {
+			const decimals = Math.max(0, precision - 1 - Math.floor(Math.log10(valueResult)));
+			rounded = applyRounding(valueResult, ceil, e, decimals, roundingFunc, false).value;
+		}
+		result = rounded.toPrecision(precision);
 	}
 
 	return { value: result, e };
