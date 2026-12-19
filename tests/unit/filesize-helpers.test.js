@@ -104,7 +104,7 @@ describe("Helper Functions", () => {
 
 		it("should handle zero with fullform", () => {
 			const result = handleZeroValue(0, "jedec", false, {}, true, [], "string", " ");
-			assert.strictEqual(result, "0 byte");
+			assert.strictEqual(result, "0 bytes");
 		});
 
 		it("should handle zero with precision", () => {

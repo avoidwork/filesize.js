@@ -188,9 +188,9 @@ export function handleZeroValue(
 		} else {
 			symbol = STRINGS.fullform[actualStandard][0];
 			if (bits) {
-				symbol += BIT;
+				symbol += BIT + S;
 			} else {
-				symbol += BYTE;
+				symbol += BYTE + S;
 			}
 		}
 	}

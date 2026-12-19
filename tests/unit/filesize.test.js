@@ -101,11 +101,11 @@ describe("filesize", () => {
 		});
 
 		it("should handle zero with fullform", () => {
-			assert.strictEqual(filesize(0, { fullform: true }), "0 byte");
+			assert.strictEqual(filesize(0, { fullform: true }), "0 bytes");
 		});
 
 		it("should handle zero with fullform and bits", () => {
-			assert.strictEqual(filesize(0, { fullform: true, bits: true }), "0 bit");
+			assert.strictEqual(filesize(0, { fullform: true, bits: true }), "0 bits");
 		});
 
 		it("should handle zero with array output", () => {
