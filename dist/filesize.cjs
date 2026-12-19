@@ -431,7 +431,14 @@ function applyPrecisionHandling(
 		// Apply precision to the unrounded value; rounding to `round` decimals
 		// first would round twice and discard significant digits.
 		const { result: valueResult } = calculateOptimizedValue(num, e, isDecimal, bits, ceil);
-		result = valueResult.toPrecision(precision);
+		let rounded = valueResult;
+		// toPrecision() rounds to nearest; cut to the significant digits with
+		// floor or ceil first so roundingMethod holds in the next unit too.
+		if (roundingFunc !== Math.round) {
+			const decimals = Math.max(0, precision - 1 - Math.floor(Math.log10(valueResult)));
+			rounded = applyRounding(valueResult, ceil, e, decimals, roundingFunc, false).value;
+		}
+		result = rounded.toPrecision(precision);
 	}
 
 	return { value: result, e };
@@ -538,7 +545,12 @@ function applyNumberFormatting(
 		// form "0" drops the sign.
 		if (separator.length > 0 && pad && round > 0 && !negativeZero) {
 			const p = Math.pow(10, round);
-			result = roundingFunc(result * p) / p;
+			const numeric = Number(result);
+			const scaled = numeric * p;
+			// Scaling 1.15 by 100 falls just short of 115. Skip a second rounding
+			// only if the nearest multiple gives back the exact input.
+			const nearest = Math.round(scaled) / p;
+			result = nearest === numeric ? numeric : roundingFunc(scaled) / p;
 		}
 
 		// Expand scientific notation to full decimal so pathological values like
