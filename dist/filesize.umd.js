@@ -427,7 +427,14 @@ function applyPrecisionHandling(
 		// Apply precision to the unrounded value; rounding to `round` decimals
 		// first would round twice and discard significant digits.
 		const { result: valueResult } = calculateOptimizedValue(num, e, isDecimal, bits, ceil);
-		result = valueResult.toPrecision(precision);
+		let rounded = valueResult;
+		// toPrecision() rounds to nearest; cut to the significant digits with
+		// floor or ceil first so roundingMethod holds in the next unit too.
+		if (roundingFunc !== Math.round) {
+			const decimals = Math.max(0, precision - 1 - Math.floor(Math.log10(valueResult)));
+			rounded = applyRounding(valueResult, ceil, e, decimals, roundingFunc, false).value;
+		}
+		result = rounded.toPrecision(precision);
 	}
 
 	return { value: result, e };
