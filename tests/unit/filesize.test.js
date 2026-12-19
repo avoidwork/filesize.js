@@ -1741,6 +1741,17 @@ describe("precision rounding", () => {
 		assert.strictEqual(filesize(1599, { precision: 2, roundingMethod: "floor" }), "1.5 kB");
 	});
 
+	it("should apply roundingMethod when precision moves to the next unit", () => {
+		assert.strictEqual(filesize(195000, { precision: 2, roundingMethod: "floor" }), "0.19 MB");
+		assert.strictEqual(filesize(999999, { precision: 1, roundingMethod: "floor" }), "0.9 MB");
+		assert.strictEqual(filesize(150000, { precision: 1, roundingMethod: "ceil" }), "0.2 MB");
+		assert.strictEqual(
+			filesize(579705, { standard: "jedec", precision: 1, roundingMethod: "floor" }),
+			"0.5 MB",
+		);
+		assert.strictEqual(filesize(195000, { precision: 2 }), "0.20 MB");
+	});
+
 	it("should not let floor or ceil change the last digit of an exact value", () => {
 		assert.strictEqual(filesize(8110, { precision: 4, roundingMethod: "floor" }), "8.110 kB");
 		assert.strictEqual(filesize(4030, { precision: 4, roundingMethod: "ceil" }), "4.030 kB");
