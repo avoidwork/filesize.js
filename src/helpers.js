@@ -473,7 +473,12 @@ export function applyNumberFormatting(
 		// form "0" drops the sign.
 		if (separator.length > 0 && pad && round > 0 && !negativeZero) {
 			const p = Math.pow(10, round);
-			result = roundingFunc(result * p) / p;
+			const numeric = Number(result);
+			const scaled = numeric * p;
+			// Scaling 1.15 by 100 falls just short of 115. Skip a second rounding
+			// only if the nearest multiple gives back the exact input.
+			const nearest = Math.round(scaled) / p;
+			result = nearest === numeric ? numeric : roundingFunc(scaled) / p;
 		}
 
 		// Expand scientific notation to full decimal so pathological values like
