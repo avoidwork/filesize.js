@@ -330,10 +330,15 @@ export function calculateBigIntValue(num, e, isDecimal, bits, ceil, autoExponent
  * @param {boolean} isDecimal - Whether using decimal base
  * @param {boolean} bits - Whether calculating bits
  * @param {number} ceil - Ceiling value
- * @param {Function} roundingFunc - Rounding function
+ * @param {Function} roundingFunc - Rounding function (Math.round, Math.floor, Math.ceil)
  * @param {number} round - Round value
  * @param {number} exponent - Forced exponent (-1 for auto)
  * @returns {Object} Object with value and e properties
+ * @remarks When precision pushes the value into scientific notation, the
+ *   exponent is incremented and the value is reformatted with toPrecision(),
+ *   which always rounds to nearest. For floor/ceil, the value is first cut to
+ *   its significant digits with applyRounding() so roundingMethod holds in the
+ *   next unit too; with round the output is unchanged.
  */
 export function applyPrecisionHandling(
 	value,
