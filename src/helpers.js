@@ -552,6 +552,13 @@ export function calculateExponent(num, e, exponent, isDecimal, precision) {
 		if (e < 0) {
 			e = 0;
 		}
+		// The quotient of logs can round up to the next integer for a value just
+		// below a unit (999999999999999 gives 5, PB), which floor rounding then
+		// shows as 0.99 PB; check the exponent against the unit it picked.
+		const powers = isDecimal ? DECIMAL_POWERS : BINARY_POWERS;
+		if (e > 0 && e < powers.length && num < powers[e]) {
+			e--;
+		}
 	} else if (e < 0) {
 		// A forced exponent below the auto sentinel (-1) has no meaning and
 		// would otherwise index the power-of-ten/two lookup tables out of

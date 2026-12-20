@@ -425,6 +425,21 @@ describe("calculateExponent edge cases", () => {
 		assert.strictEqual(result.e, 8);
 		assert.strictEqual(result.precision, -2);
 	});
+
+	it("should keep a value just below a unit in the unit below it", () => {
+		// Math.log(num) / Math.log(1000) rounds up to the next integer for these
+		assert.strictEqual(calculateExponent(999999999999.9999, -1, -1, true, 0).e, 3);
+		assert.strictEqual(calculateExponent(999999999999999, -1, -1, true, 0).e, 4);
+		assert.strictEqual(calculateExponent(999999999999999900, -1, -1, true, 0).e, 5);
+		assert.strictEqual(calculateExponent(1125899906842622, -1, -1, false, 0).e, 4);
+	});
+
+	it("should keep a value at a unit in that unit", () => {
+		for (let e = 0; e <= 8; e++) {
+			assert.strictEqual(calculateExponent(1000 ** e, -1, -1, true, 0).e, e);
+			assert.strictEqual(calculateExponent(1024 ** e, -1, -1, false, 0).e, e);
+		}
+	});
 });
 
 describe("resolveSymbol edge cases", () => {

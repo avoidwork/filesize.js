@@ -216,6 +216,23 @@ describe("filesize", () => {
 			assert.strictEqual(filesize(1536, { roundingMethod: "ceil" }), "1.54 kB");
 			assert.strictEqual(filesize(1536, { roundingMethod: "round" }), "1.54 kB");
 		});
+
+		it("should floor a value just below a unit in the unit below it", () => {
+			assert.strictEqual(filesize(999999999999999, { roundingMethod: "floor" }), "999.99 TB");
+			assert.strictEqual(
+				filesize(999999999999999, { roundingMethod: "floor", round: 0 }),
+				"999 TB",
+			);
+			assert.strictEqual(
+				filesize(999999999999999, { output: "exponent", roundingMethod: "floor" }),
+				4,
+			);
+			assert.strictEqual(
+				filesize(1125899906842622, { roundingMethod: "floor", standard: "iec" }),
+				"1023.99 TiB",
+			);
+			assert.strictEqual(filesize(999999999999999), "1 PB");
+		});
 	});
 
 	describe("Padding", () => {
