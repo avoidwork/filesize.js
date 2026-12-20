@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.38
+ * @version 11.0.39
  */
 // Error Messages
 const INVALID_NUMBER = "Invalid number";
@@ -249,9 +249,9 @@ function handleZeroValue(
 		} else {
 			symbol = STRINGS.fullform[actualStandard][0];
 			if (bits) {
-				symbol += BIT;
+				symbol += BIT + S;
 			} else {
-				symbol += BYTE;
+				symbol += BYTE + S;
 			}
 		}
 	}
@@ -612,6 +612,13 @@ function calculateExponent(num, e, exponent, isDecimal, precision) {
 		}
 		if (e < 0) {
 			e = 0;
+		}
+		// The quotient of logs can round up to the next integer for a value just
+		// below a unit (999999999999999 gives 5, PB), which floor rounding then
+		// shows as 0.99 PB; check the exponent against the unit it picked.
+		const powers = isDecimal ? DECIMAL_POWERS : BINARY_POWERS;
+		if (e > 0 && e < powers.length && num < powers[e]) {
+			e--;
 		}
 	} else if (e < 0) {
 		// A forced exponent below the auto sentinel (-1) has no meaning and
