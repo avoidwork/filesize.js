@@ -287,6 +287,28 @@ describe("filesize", () => {
 			assert.strictEqual(filesize(1536, { separator: "," }), "1,54 kB");
 		});
 
+		it("should not floor an exact value again when padding with a custom separator", () => {
+			const options = { separator: ",", pad: true, roundingMethod: "floor" };
+			assert.strictEqual(filesize(1150, options), "1,15 kB");
+			assert.strictEqual(filesize(1159, options), "1,15 kB");
+		});
+
+		it("should not ceil an exact value again when padding with a custom separator", () => {
+			const options = { separator: ",", pad: true, roundingMethod: "ceil" };
+			assert.strictEqual(filesize(1110, options), "1,11 kB");
+			assert.strictEqual(filesize(1101, options), "1,11 kB");
+		});
+
+		it("should floor a high-precision value just below 2 PB when padding", () => {
+			const options = { separator: ",", pad: true, precision: 16, roundingMethod: "floor" };
+			assert.strictEqual(filesize(1999999999999999, options), "1,99 PB");
+		});
+
+		it("should ceil a high-precision value just above 2 PB when padding", () => {
+			const options = { separator: ",", pad: true, precision: 16, roundingMethod: "ceil" };
+			assert.strictEqual(filesize(2000000000000001, options), "2,01 PB");
+		});
+
 		it("should use custom spacer between value and unit", () => {
 			assert.strictEqual(filesize(1000, { spacer: "_" }), "1_kB");
 			assert.strictEqual(filesize(1000, { spacer: "" }), "1kB");
