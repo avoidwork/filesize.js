@@ -1,7 +1,11 @@
 # bigint-precision Specification
 
 ## Purpose
-TBD - created by archiving change fix-bigint-precision. Update Purpose after archive.
+
+Defines the precision guarantees for `bigint` inputs: exponent detection via
+bigint comparisons, value calculation that preserves precision above
+`Number.MAX_SAFE_INTEGER`, and clamping to exponent 8 for values above the
+unit ceiling.
 ## Requirements
 ### Requirement: BigInt exponent detection uses bigint arithmetic
 
