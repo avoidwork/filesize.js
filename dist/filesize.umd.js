@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.39
+ * @version 11.0.40
  */
 (function(g,f){typeof exports==='object'&&typeof module!=='undefined'?f(exports):typeof define==='function'&&define.amd?define(['exports'],f):(g=typeof globalThis!=='undefined'?globalThis:g||self,f(g.filesize={}));})(this,(function(exports){'use strict';// Error Messages
 const INVALID_NUMBER = "Invalid number";
@@ -546,7 +546,12 @@ function applyNumberFormatting(
 		// form "0" drops the sign.
 		if (separator.length > 0 && pad && round > 0 && !negativeZero) {
 			const p = Math.pow(10, round);
-			result = roundingFunc(result * p) / p;
+			const numeric = Number(result);
+			const scaled = numeric * p;
+			// Scaling 1.15 by 100 falls just short of 115. Skip a second rounding
+			// only if the nearest multiple gives back the exact input.
+			const nearest = Math.round(scaled) / p;
+			result = nearest === numeric ? numeric : roundingFunc(scaled) / p;
 		}
 
 		// Expand scientific notation to full decimal so pathological values like
