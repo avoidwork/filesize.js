@@ -608,6 +608,13 @@ export function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 		const nearest = Math.round(scaled);
 		if (Math.abs(scaled - nearest) <= 4 * Number.EPSILON * Math.abs(scaled)) {
 			scaled = nearest;
+		} else {
+			// It can land just below a half as well (1.005 * 100 is 100.49999999999999),
+			// which round would then round down. Only a real half divides back to `val`.
+			const half = Math.floor(scaled) + 0.5;
+			if (half / p === val) {
+				scaled = half;
+			}
 		}
 		r = roundingFunc(scaled) / p;
 	}

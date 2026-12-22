@@ -1775,4 +1775,19 @@ describe("precision rounding", () => {
 		assert.strictEqual(filesize(8110000000, { precision: 4, roundingMethod: "floor" }), "8.110 GB");
 		assert.strictEqual(filesize(9720, { round: 2, roundingMethod: "ceil" }), "9.72 kB");
 	});
+
+	it("should round a half up when scaling lands just below it", () => {
+		assert.strictEqual(filesize(1005), "1.01 kB");
+		assert.strictEqual(filesize(2135), "2.14 kB");
+		assert.strictEqual(filesize(-1005), "-1.01 kB");
+		assert.strictEqual(filesize(4031500, { round: 3 }), "4.032 MB");
+		assert.strictEqual(filesize(1255, { precision: 3 }), "1.26 kB");
+		assert.strictEqual(filesize(1005, { roundingMethod: "floor" }), "1 kB");
+		assert.strictEqual(filesize(1005, { roundingMethod: "ceil" }), "1.01 kB");
+	});
+
+	it("should not round up a value just below a half", () => {
+		assert.strictEqual(filesize(1004999), "1 MB");
+		assert.strictEqual(filesize(1004999999999), "1 TB");
+	});
 });
