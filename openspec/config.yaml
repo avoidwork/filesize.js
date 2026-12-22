@@ -1,20 +1,61 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Project: filesize.js — lightweight, zero-dependency JavaScript utility that
+  converts bytes (or bits) to human-readable strings.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+  Tech stack:
+  - JavaScript, ES Modules only (no CommonJS in src/)
+  - Node.js >= 10.8.0, tests via node:test + node:assert
+  - Linting: oxlint; formatting: oxfmt; build: rollup (CJS, ESM, UMD, minified)
+  - Zero runtime dependencies — native JavaScript APIs only
+
+  Source layout:
+  - src/filesize.js — public API: filesize(arg, options) and partial(options)
+  - src/helpers.js — internal helpers (exponent calc, rounding, formatting,
+    validation, symbol resolution, output dispatch)
+  - src/constants.js — error messages, unit symbol tables, power lookup tables
+
+  Domain:
+  - Unit standards: SI (base 10, JEDEC-style symbols kB/MB), IEC (base 1024,
+    KiB/MiB), JEDEC (base 1024, KB/MB). `standard` wins over `base`.
+  - Options: bits, pad, base, round, locale, localeOptions, separator, spacer,
+    symbols, standard, output, fullform, fullforms, exponent, roundingMethod,
+    precision.
+  - Output formats: string (default), array, object, exponent.
+  - Inputs: number, numeric string (incl. hex/binary/octal), or bigint.
+    Values above Number.MAX_SAFE_INTEGER are supported via bigint arithmetic.
+  - Errors are typed: TypeError with messages "Invalid number",
+    "Invalid rounding method", "Invalid precision", "Invalid output: <value>".
+
+  Conventions:
+  - Conventional Commits (feat:, fix:, docs:, refactor:, build:, test:, chore:)
+  - Feature branches (feat/<desc>, fix/<desc>, docs/<desc>); never commit to
+    main/master directly; PRs target master
+  - JSDoc on every exported function; camelCase functions, UPPER_SNAKE_CASE
+    constants
+  - 100% test coverage required (node --test --experimental-test-coverage)
+  - Never rebase, never amend, never force push (see AGENTS.md §1.3)
+
+rules:
+  proposal:
+    - Keep proposals under 500 words
+    - Always include a "Non-goals" section
+    - State which existing spec capability (if any) the change touches
+  specs:
+    - Every requirement MUST use "### Requirement: <name>" with at least one
+      SHALL/MUST statement
+    - Every requirement MUST have at least one "#### Scenario:" using
+      WHEN/THEN bullets
+    - Scenarios MUST use concrete, verifiable examples (actual function calls
+      and expected outputs), not abstract descriptions
+    - Verify every scenario against the real implementation before writing it;
+      never transcribe expected outputs from memory
+  design:
+    - Reference the affected files in src/ by path
+    - Note any interaction with the existing specs (number-formatting,
+      bigint-precision, partial-application)
+  tasks:
+    - Break tasks into chunks of max 2 hours
+    - Include a task to add/extend tests in tests/unit/ to keep 100% coverage
+    - Include a task to run `npm test` and `npm run build` before completion

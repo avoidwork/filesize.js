@@ -1,7 +1,11 @@
 # partial-application Specification
 
 ## Purpose
-TBD - created by archiving change fix-audit-findings-filesize-js. Update Purpose after archive.
+
+Defines the behavior of `partial()`, which creates a pre-configured formatter
+with preset options. Covers deep cloning of object options (`localeOptions`,
+`symbols`, `fullforms`) via `structuredClone` with a JSON fallback, and the
+isolation of cloned options from later mutations.
 ## Requirements
 ### Requirement: Partial function uses structuredClone for deep cloning
 The `partial` function MUST use `structuredClone` for deep cloning `localeOptions`, `symbols`, and `fullforms` options, with a fallback to `JSON.parse(JSON.stringify())` for environments where `structuredClone` is not available.
