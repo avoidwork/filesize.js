@@ -473,11 +473,22 @@ export function applyNumberFormatting(
 		result = parseFloat(result);
 	}
 
+	// The locale formatter keeps 3 fraction digits by default, which cuts the
+	// digits that a larger round or precision asked for. Raise the limit only
+	// for a value that has more, so any other call formats as before. A style or
+	// notation in localeOptions has its own default, which stays.
+	const localeDigits =
+		(locale === true || (locale.length > 0 && !localeOptions.style && !localeOptions.notation)) &&
+		typeof result === "number" &&
+		Math.round(result * 1000) / 1000 !== result
+			? { maximumFractionDigits: 20 }
+			: undefined;
+
 	// Apply locale formatting
 	if (locale === true) {
-		result = result.toLocaleString(undefined, localePad);
+		result = result.toLocaleString(undefined, localePad || localeDigits);
 	} else if (locale.length > 0) {
-		result = formatLocale(result, locale, { ...localeOptions, ...localePad });
+		result = formatLocale(result, locale, { ...localeDigits, ...localeOptions, ...localePad });
 	} else {
 		// Round before separator replacement to ensure excess decimal places
 		// are truncated when pad is also set (fixes padding + separator bug).
