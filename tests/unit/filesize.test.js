@@ -376,6 +376,38 @@ describe("filesize", () => {
 		});
 	});
 
+	describe("Locale fraction digits", () => {
+		it("should keep the decimals that round asks for", () => {
+			assert.strictEqual(filesize(1234567, { round: 4, locale: "en-US" }), "1.2346 MB");
+			assert.strictEqual(filesize(1234567, { round: 5, locale: "de-DE" }), "1,23457 MB");
+			assert.strictEqual(filesize(-1234567, { round: 4, locale: "en-US" }), "-1.2346 MB");
+			assert.strictEqual(filesize(5, { exponent: 3, round: 9, locale: "en-US" }), "0.000000005 GB");
+		});
+
+		it("should keep the significant digits that precision asks for", () => {
+			assert.strictEqual(filesize(1234567, { precision: 5, locale: "en-US" }), "1.2346 MB");
+			assert.strictEqual(filesize(1234567, { precision: 6, locale: "de-DE" }), "1,23457 MB");
+		});
+
+		it("should keep the decimals with the system locale", () => {
+			assert.strictEqual(
+				filesize(1234567, { round: 4, locale: true, output: "array" })[0],
+				(1.2346).toLocaleString(undefined, { maximumFractionDigits: 4 }),
+			);
+		});
+
+		it("should let localeOptions limit the decimals", () => {
+			assert.strictEqual(
+				filesize(1234567, {
+					round: 4,
+					locale: "en-US",
+					localeOptions: { maximumFractionDigits: 1 },
+				}),
+				"1.2 MB",
+			);
+		});
+	});
+
 	describe("Full form names", () => {
 		it("should use full form names when fullform is true", () => {
 			assert.strictEqual(filesize(1000, { fullform: true }), "1 kilobyte");
