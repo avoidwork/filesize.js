@@ -9,6 +9,7 @@ import {
 	getBaseConfiguration,
 	handleZeroValue,
 	calculateOptimizedValue,
+	calculateBigIntExponent,
 	applyPrecisionHandling,
 	applyNumberFormatting,
 	applyRounding,
@@ -19,6 +20,19 @@ import {
 } from "../../src/helpers.js";
 
 describe("Helper Functions", () => {
+	describe("calculateBigIntExponent", () => {
+		it("selects the next unit at the exact decimal and binary thresholds", () => {
+			for (const base of [1000n, 1024n]) {
+				const exponent = (num) => calculateBigIntExponent(num, -1, -1, base === 1000n, 0).e;
+				for (let e = 1; e <= 8; e++) {
+					const threshold = base ** BigInt(e);
+					assert.strictEqual(exponent(threshold - 1n), e - 1);
+					assert.strictEqual(exponent(threshold), e);
+				}
+			}
+		});
+	});
+
 	describe("getBaseConfiguration", () => {
 		it("should return SI configuration", () => {
 			const config = getBaseConfiguration("si", -1);
