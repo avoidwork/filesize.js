@@ -1053,6 +1053,13 @@ describe("filesize", () => {
 				assert.strictEqual(filesize(1000, { precision: 2.5 }), "1.0 kB");
 			});
 
+			it("should floor non-integer round", () => {
+				assert.strictEqual(filesize(1234, { round: 1.5 }), "1.2 kB");
+				assert.strictEqual(filesize(1234, { round: 0.5 }), "1 kB");
+				assert.strictEqual(filesize(1234, { round: 2.9, pad: true }), "1.23 kB");
+				assert.strictEqual(filesize(0, { round: 1.5, pad: true }), "0.0 B");
+			});
+
 			it("should round sub-byte values", () => {
 				assert.strictEqual(filesize(0.4), "0 B");
 				assert.strictEqual(filesize(0.5), "1 B");
