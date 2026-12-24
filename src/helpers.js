@@ -477,7 +477,9 @@ export function applyNumberFormatting(
 	// digits that a larger round or precision asked for. Raise the limit only
 	// for a value that has more, so any other call formats as before.
 	const localeDigits =
-		typeof result === "number" && Number(result.toFixed(3)) !== result
+		(locale === true || locale.length > 0) &&
+		typeof result === "number" &&
+		Math.round(result * 1000) / 1000 !== result
 			? { maximumFractionDigits: 20 }
 			: undefined;
 
