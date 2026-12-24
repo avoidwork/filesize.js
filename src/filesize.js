@@ -115,11 +115,14 @@ export function filesize(
 		throw new TypeError(INVALID_ROUND);
 	}
 
-	if (neg) {
-		num = -num;
-	}
+	// Math.abs() also turns -0 into 0, which a locale would print as "-0".
+	num = Math.abs(num);
 
-	if (num === 0) {
+	// A forced exponent picks the unit for zero too, so only an automatic one
+	// takes the shortcut to the base unit.
+	const autoExponent = exponent === -1 || isNaN(exponent);
+
+	if (num === 0 && autoExponent) {
 		return handleZeroValue(
 			precision,
 			actualStandard,
@@ -165,7 +168,6 @@ export function filesize(
 		e = calculatedE;
 		precisionAdjusted = pa;
 	}
-	const autoExponent = exponent === -1 || isNaN(exponent);
 
 	let valueResult;
 	if (isBigInt) {
