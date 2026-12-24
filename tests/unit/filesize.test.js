@@ -1725,6 +1725,44 @@ describe("standard option case-insensitivity", () => {
 });
 
 describe("precision rounding", () => {
+	it("should ignore round when precision is used with a forced exponent", () => {
+		assert.strictEqual(filesize(1234567, { exponent: 2, precision: 5 }), "1.2346 MB");
+		assert.strictEqual(filesize(1536, { exponent: 1, precision: 4, round: 0 }), "1.536 kB");
+		assert.strictEqual(filesize(1234567n, { exponent: 2, precision: 5 }), "1.2346 MB");
+		assert.strictEqual(
+			filesize(1239999, { exponent: 2, precision: 4, roundingMethod: "floor" }),
+			"1.239 MB",
+		);
+	});
+
+	it("should keep the significant digits of a value below 1 with a forced exponent", () => {
+		assert.strictEqual(filesize(1234567, { exponent: 3, precision: 3 }), "0.00123 GB");
+		assert.strictEqual(filesize(-1234567, { exponent: 3, precision: 3 }), "-0.00123 GB");
+	});
+
+	it("should round once when a forced exponent leaves more integer digits than precision", () => {
+		assert.strictEqual(filesize(1234600, { exponent: 1, precision: 3 }), "1230 kB");
+		assert.strictEqual(filesize(149600, { exponent: 1, precision: 1 }), "100 kB");
+		assert.strictEqual(filesize(-1234600n, { exponent: 1, precision: 3 }), "-1230 kB");
+		assert.strictEqual(
+			filesize(1239999, { exponent: 1, precision: 3, roundingMethod: "floor" }),
+			"1230 kB",
+		);
+		assert.strictEqual(
+			filesize(1230001, { exponent: 1, precision: 3, roundingMethod: "ceil" }),
+			"1240 kB",
+		);
+		assert.strictEqual(
+			filesize(1239, { exponent: 0, precision: 3, roundingMethod: "floor" }),
+			"1230 B",
+		);
+	});
+
+	it("should not produce NaN for a value too small to show", () => {
+		assert.strictEqual(filesize(1, { exponent: 8, precision: 3 }), "0.00 YB");
+		assert.strictEqual(filesize(Number.MIN_VALUE, { exponent: 8, precision: 3 }), "0.00 YB");
+	});
+
 	it("should keep the unit when precision rounds to the ceiling", () => {
 		assert.strictEqual(filesize(999999, { precision: 4 }), "1.000 MB");
 	});

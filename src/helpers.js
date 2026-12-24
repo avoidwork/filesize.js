@@ -598,7 +598,7 @@ export function calculateExponent(num, e, exponent, isDecimal, precision) {
  */
 export function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 	let p;
-	if (e > 0 && round > 0) {
+	if (round < 0 || (e > 0 && round > 0)) {
 		p = Math.pow(10, round);
 	} else {
 		p = 1;
