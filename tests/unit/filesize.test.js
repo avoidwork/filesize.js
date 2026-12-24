@@ -396,6 +396,13 @@ describe("filesize", () => {
 			);
 		});
 
+		it("should keep the default decimals of a style or notation in localeOptions", () => {
+			const format = (localeOptions) =>
+				filesize(1234567, { round: 4, locale: "en-US", localeOptions });
+			assert.strictEqual(format({ style: "currency", currency: "USD" }), "$1.23 MB");
+			assert.strictEqual(format({ notation: "compact" }), "1.2 MB");
+		});
+
 		it("should let localeOptions limit the decimals", () => {
 			assert.strictEqual(
 				filesize(1234567, {

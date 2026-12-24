@@ -475,9 +475,10 @@ export function applyNumberFormatting(
 
 	// The locale formatter keeps 3 fraction digits by default, which cuts the
 	// digits that a larger round or precision asked for. Raise the limit only
-	// for a value that has more, so any other call formats as before.
+	// for a value that has more, so any other call formats as before. A style or
+	// notation in localeOptions has its own default, which stays.
 	const localeDigits =
-		(locale === true || locale.length > 0) &&
+		(locale === true || (locale.length > 0 && !localeOptions.style && !localeOptions.notation)) &&
 		typeof result === "number" &&
 		Math.round(result * 1000) / 1000 !== result
 			? { maximumFractionDigits: 20 }
