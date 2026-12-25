@@ -92,6 +92,11 @@ export function filesize(
 
 	const isBigInt = typeof arg === "bigint";
 
+	// `round` is a count of decimal places, so a fractional value has no
+	// meaning; floor it like `precision` instead of scaling by 10 ** 1.5,
+	// which produced values such as 1.2332882874656679 for round: 1.5.
+	round = Math.floor(round);
+
 	num = Number(arg);
 
 	if (isNaN(num)) {
