@@ -95,7 +95,9 @@ export function filesize(
 	// `round` is a count of decimal places, so a fractional value has no
 	// meaning; floor it like `precision` instead of scaling by 10 ** 1.5,
 	// which produced values such as 1.2332882874656679 for round: 1.5.
-	round = Math.floor(round);
+	if (isFinite(round)) {
+		round = Math.floor(round);
+	}
 
 	num = Number(arg);
 
