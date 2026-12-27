@@ -1060,6 +1060,11 @@ describe("filesize", () => {
 				assert.strictEqual(filesize(0, { round: 1.5, pad: true }), "0.0 B");
 			});
 
+			it("should not floor non-finite round", () => {
+				assert.strictEqual(filesize(1234, { round: NaN }), "1 kB");
+				assert.strictEqual(filesize(1234, { round: Infinity }), "NaN kB");
+			});
+
 			it("should round sub-byte values", () => {
 				assert.strictEqual(filesize(0.4), "0 B");
 				assert.strictEqual(filesize(0.5), "1 B");
