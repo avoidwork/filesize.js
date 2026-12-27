@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.40
+ * @version 11.0.41
  */
 'use strict';
 
@@ -101,6 +101,10 @@ const STANDARD_CONFIGS = {
 // Hoisted so calculateBigIntValue() does not rebuild them per call.
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
 const SHIFT = 10n ** 16n;
+
+// Generate the exact thresholds once. Converting the number table to BigInt would lose precision at 10^24.
+const BIGINT_DECIMAL_POWERS = DECIMAL_POWERS.map((_, e) => 1000n ** BigInt(e));
+const BIGINT_BINARY_POWERS = BINARY_POWERS.map((_, e) => 1024n ** BigInt(e));
 
 /**
  * Validates the precision option against the documented 1-100 range.
@@ -318,15 +322,10 @@ function calculateBigIntExponent(num, e, exponent, isDecimal, precision) {
 	}
 
 	if (e === -1 || isNaN(e)) {
+		const powers = isDecimal ? BIGINT_DECIMAL_POWERS : BIGINT_BINARY_POWERS;
 		e = 0;
-		if (isDecimal) {
-			while (e < 8 && num >= 10n ** BigInt(3 * (e + 1))) {
-				e++;
-			}
-		} else {
-			while (e < 8 && num >= 1024n ** BigInt(e + 1)) {
-				e++;
-			}
+		while (e < 8 && num >= powers[e + 1]) {
+			e++;
 		}
 	} else if (e < 0) {
 		e = 0;
@@ -369,8 +368,8 @@ function calculateBigIntValue(num, e, isDecimal, bits, ceil, autoExponent = true
 	} else {
 		// Above Number.MAX_SAFE_INTEGER the input is not exactly representable,
 		// so scale before dividing to keep ~16 significant digits instead of
-		// collapsing to a float. The bigint power is only built on this path.
-		const power = isDecimal ? 10n ** BigInt(3 * e) : 1024n ** BigInt(e);
+		// collapsing to a float.
+		const power = isDecimal ? BIGINT_DECIMAL_POWERS[e] : BIGINT_BINARY_POWERS[e];
 		result = Number((num * SHIFT) / power) / Number(SHIFT);
 	}
 
@@ -917,6 +916,13 @@ function filesize(
 		u = EMPTY;
 
 	const isBigInt = typeof arg === "bigint";
+
+	// `round` is a count of decimal places, so a fractional value has no
+	// meaning; floor it like `precision` instead of scaling by 10 ** 1.5,
+	// which produced values such as 1.2332882874656679 for round: 1.5.
+	if (isFinite(round)) {
+		round = Math.floor(round);
+	}
 
 	num = Number(arg);
 
