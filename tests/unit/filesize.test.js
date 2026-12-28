@@ -86,6 +86,29 @@ describe("filesize", () => {
 			assert.strictEqual(filesize(0, { output: "exponent" }), 0);
 		});
 
+		it("should use the unit of a forced exponent for zero", () => {
+			assert.strictEqual(filesize(0, { exponent: 2 }), "0 MB");
+			assert.strictEqual(filesize(0, { exponent: "2" }), "0 MB");
+			assert.strictEqual(filesize(0n, { exponent: 2 }), "0 MB");
+			assert.strictEqual(filesize(0, { exponent: 1, standard: "iec" }), "0 KiB");
+			assert.strictEqual(filesize(0, { exponent: 1, bits: true }), "0 kbit");
+			assert.strictEqual(filesize(0, { exponent: 2, fullform: true }), "0 megabytes");
+			assert.strictEqual(filesize(0, { exponent: 2, pad: true }), "0.00 MB");
+			assert.strictEqual(filesize(0, { exponent: 2, precision: 3 }), "0.00 MB");
+			assert.strictEqual(filesize(0, { exponent: 0 }), "0 B");
+			assert.strictEqual(filesize(-0, { exponent: 2, locale: "en-US" }), "0 MB");
+		});
+
+		it("should report a forced exponent for zero", () => {
+			assert.strictEqual(filesize(0, { exponent: 2, output: "exponent" }), 2);
+			assert.deepStrictEqual(filesize(0, { exponent: 2, output: "object" }), {
+				value: 0,
+				symbol: "MB",
+				exponent: 2,
+				unit: "MB",
+			});
+		});
+
 		it("should pad zero like any other value", () => {
 			assert.strictEqual(filesize(0, { pad: true, round: 2 }), "0.00 B");
 			assert.strictEqual(filesize(0, { pad: true, round: 3 }), "0.000 B");

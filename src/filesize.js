@@ -126,23 +126,33 @@ export function filesize(
 		num = -num;
 	}
 
+	// A forced exponent picks the unit for zero too, so only an automatic one
+	// takes the shortcut to the base unit.
+	const autoExponent = exponent === -1 || isNaN(exponent);
+
 	if (num === 0) {
-		return handleZeroValue(
-			precision,
-			actualStandard,
-			bits,
-			symbols,
-			full,
-			fullforms,
-			output,
-			spacer,
-			pad,
-			round,
-			undefined,
-			locale,
-			localeOptions,
-			separator,
-		);
+		if (autoExponent) {
+			return handleZeroValue(
+				precision,
+				actualStandard,
+				bits,
+				symbols,
+				full,
+				fullforms,
+				output,
+				spacer,
+				pad,
+				round,
+				undefined,
+				locale,
+				localeOptions,
+				separator,
+			);
+		}
+
+		// -0 is not negative, so it is still -0 here, and a locale would print
+		// it as "-0".
+		num = 0;
 	}
 
 	// BigInt inputs use bigint arithmetic to preserve precision above
@@ -172,7 +182,6 @@ export function filesize(
 		e = calculatedE;
 		precisionAdjusted = pa;
 	}
-	const autoExponent = exponent === -1 || isNaN(exponent);
 
 	let valueResult;
 	if (isBigInt) {
