@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.41
+ * @version 11.0.42
  */
 (function(g,f){typeof exports==='object'&&typeof module!=='undefined'?f(exports):typeof define==='function'&&define.amd?define(['exports'],f):(g=typeof globalThis!=='undefined'?globalThis:g||self,f(g.filesize={}));})(this,(function(exports){'use strict';// Error Messages
 const INVALID_NUMBER = "Invalid number";
@@ -510,6 +510,13 @@ function applyNumberFormatting(
 ) {
 	let result = value;
 
+	// `locale: false` means no locale, like the default "". Normalize it so
+	// the length checks below see a string; `false.length` is undefined,
+	// which silently skipped the manual padding at the end.
+	if (locale === false) {
+		locale = EMPTY;
+	}
+
 	// decorateResult passes a negative value that rounds to zero as "-0" so its
 	// sign survives. It must still get the locale, padding and separator that
 	// any other zero gets.
@@ -533,11 +540,24 @@ function applyNumberFormatting(
 		result = parseFloat(result);
 	}
 
+	// The locale formatter keeps 3 fraction digits by default, which cuts the
+	// digits that a larger round or precision asked for. Raise the limit only
+	// when one of them asks for more (a precision arrives here as a string) and
+	// the value has more, so any other call formats as before. A style or
+	// notation in localeOptions has its own default, which stays.
+	const localeDigits =
+		(round > 3 || typeof value === "string") &&
+		(locale === true || (locale.length > 0 && !localeOptions.style && !localeOptions.notation)) &&
+		typeof result === "number" &&
+		Math.round(result * 1000) / 1000 !== result
+			? { maximumFractionDigits: 20 }
+			: undefined;
+
 	// Apply locale formatting
 	if (locale === true) {
-		result = result.toLocaleString(undefined, localePad);
+		result = result.toLocaleString(undefined, localePad || localeDigits);
 	} else if (locale.length > 0) {
-		result = formatLocale(result, locale, { ...localeOptions, ...localePad });
+		result = formatLocale(result, locale, { ...localeDigits, ...localeOptions, ...localePad });
 	} else {
 		// Round before separator replacement to ensure excess decimal places
 		// are truncated when pad is also set (fixes padding + separator bug).
@@ -658,7 +678,7 @@ function calculateExponent(num, e, exponent, isDecimal, precision) {
  */
 function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 	let p;
-	if (e > 0 && round > 0) {
+	if (round < 0 || (e > 0 && round > 0)) {
 		p = Math.pow(10, round);
 	} else {
 		p = 1;
@@ -945,23 +965,33 @@ function filesize(
 		num = -num;
 	}
 
+	// A forced exponent picks the unit for zero too, so only an automatic one
+	// takes the shortcut to the base unit.
+	const autoExponent = exponent === -1 || isNaN(exponent);
+
 	if (num === 0) {
-		return handleZeroValue(
-			precision,
-			actualStandard,
-			bits,
-			symbols,
-			full,
-			fullforms,
-			output,
-			spacer,
-			pad,
-			round,
-			undefined,
-			locale,
-			localeOptions,
-			separator,
-		);
+		if (autoExponent) {
+			return handleZeroValue(
+				precision,
+				actualStandard,
+				bits,
+				symbols,
+				full,
+				fullforms,
+				output,
+				spacer,
+				pad,
+				round,
+				undefined,
+				locale,
+				localeOptions,
+				separator,
+			);
+		}
+
+		// -0 is not negative, so it is still -0 here, and a locale would print
+		// it as "-0".
+		num = 0;
 	}
 
 	// BigInt inputs use bigint arithmetic to preserve precision above
@@ -991,7 +1021,6 @@ function filesize(
 		e = calculatedE;
 		precisionAdjusted = pa;
 	}
-	const autoExponent = exponent === -1 || isNaN(exponent);
 
 	let valueResult;
 	if (isBigInt) {
@@ -1003,12 +1032,20 @@ function filesize(
 	e = valueResult.e;
 
 	// Rounding + auto-increment ceiling. `precision` overrides `round`, so with
-	// a precision (and an auto exponent, which keeps the value at 1 or more)
-	// round to the decimals its significant digits cover instead.
+	// a precision round to the decimals its significant digits cover instead.
+	// An auto exponent keeps the value at 1 or more, so the decimals stop at 0.
+	// A forced exponent can scale the value far below 1, so stop at the 20
+	// decimals that the output can show. It can also leave more integer digits
+	// than `precision`: the decimals are then below 0 and round to tens or
+	// hundreds, because rounding to an integer first could carry over.
+	const precisionDecimals =
+		precisionAdjusted > 0 ? Math.floor(precisionAdjusted) - 1 - Math.floor(Math.log10(val)) : 0;
 	const decimals =
-		precisionAdjusted > 0 && autoExponent
-			? Math.max(0, Math.floor(precisionAdjusted) - 1 - Math.floor(Math.log10(val)))
-			: round;
+		precisionAdjusted > 0
+			? autoExponent
+				? Math.max(0, precisionDecimals)
+				: Math.min(20, precisionDecimals)
+			: Math.max(0, round);
 	const rounded = applyRounding(val, ceil, e, decimals, roundingFunc, autoExponent);
 	result[0] = rounded.value;
 	e = rounded.e;
