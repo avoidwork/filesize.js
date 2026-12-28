@@ -267,10 +267,7 @@ describe("filesize", () => {
 		it("should pad decimal places when locale is false", () => {
 			assert.strictEqual(filesize(1500, { pad: true, locale: false }), "1.50 kB");
 			assert.strictEqual(filesize(-100, { pad: true, locale: false }), "-100.00 B");
-			assert.strictEqual(
-				filesize(1500, { pad: true, locale: false, separator: "," }),
-				"1,50 kB",
-			);
+			assert.strictEqual(filesize(1500, { pad: true, locale: false, separator: "," }), "1,50 kB");
 		});
 
 		it("should pad decimal places for negative numbers", () => {
