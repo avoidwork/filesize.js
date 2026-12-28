@@ -43,10 +43,8 @@ rules:
     - Always include a "Non-goals" section
     - State which existing spec capability (if any) the change touches
   specs:
-    - Every requirement MUST use "### Requirement: <name>" with at least one
-      SHALL/MUST statement
-    - Every requirement MUST have at least one "#### Scenario:" using
-      WHEN/THEN bullets
+    - 'Every requirement MUST use "### Requirement: <name>" with at least one SHALL/MUST statement'
+    - 'Every requirement MUST have at least one "#### Scenario:" using WHEN/THEN bullets'
     - Scenarios MUST use concrete, verifiable examples (actual function calls
       and expected outputs), not abstract descriptions
     - Verify every scenario against the real implementation before writing it;
