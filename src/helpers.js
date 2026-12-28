@@ -449,6 +449,13 @@ export function applyNumberFormatting(
 ) {
 	let result = value;
 
+	// `locale: false` means no locale, like the default "". Normalize it so
+	// the length checks below see a string; `false.length` is undefined,
+	// which silently skipped the manual padding at the end.
+	if (locale === false) {
+		locale = EMPTY;
+	}
+
 	// decorateResult passes a negative value that rounds to zero as "-0" so its
 	// sign survives. It must still get the locale, padding and separator that
 	// any other zero gets.
