@@ -933,6 +933,19 @@ describe("filesize", () => {
 				assert.throws(() => filesize(1000, { precision: 101 }), TypeError);
 			});
 
+			it("should validate the requested precision before clamping a forced exponent", () => {
+				for (const value of [1234567, 1234567n, 0, 0n]) {
+					for (const exponent of [9, 200]) {
+						for (const precision of [101, 0.5, "3"]) {
+							assert.throws(() => filesize(value, { precision, exponent }), {
+								name: "TypeError",
+								message: "Invalid precision",
+							});
+						}
+					}
+				}
+			});
+
 			it("should throw TypeError for invalid output format", () => {
 				assert.throws(() => filesize(1000, { output: "foo" }), TypeError);
 			});
