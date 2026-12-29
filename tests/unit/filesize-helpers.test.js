@@ -420,8 +420,8 @@ describe("applyNumberFormatting padding with separator bug fix", () => {
 
 describe("calculateExponent edge cases", () => {
 	it("should coerce a string exponent to a number", () => {
-		const result = calculateExponent(1000, "1", "1", true, 0);
-		assert.strictEqual(result.e, 1);
+		assert.strictEqual(calculateExponent(1000, "1", "1", true, 0).e, 1);
+		assert.strictEqual(calculateBigIntExponent(1000n, "1", "1", true, 0).e, 1);
 	});
 
 	it("should floor a non-integer positive exponent", () => {

@@ -927,6 +927,8 @@ describe("filesize", () => {
 				assert.strictEqual(filesize(1000, { exponent: "1" }), "1 kB");
 				assert.strictEqual(filesize(1000000, { exponent: "2" }), "1 MB");
 				assert.strictEqual(filesize(1000, { exponent: "0" }), "1000 B");
+				assert.strictEqual(filesize(999999, { exponent: "-1" }), "1 MB");
+				assert.strictEqual(filesize(128n, { exponent: "-1", bits: true }), "1.02 kbit");
 			});
 
 			it("should throw TypeError for out-of-range precision", () => {

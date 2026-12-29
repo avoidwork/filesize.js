@@ -929,6 +929,11 @@ function filesize(
 		precision = 0,
 	} = {},
 ) {
+	// Normalize before checking for automatic unit selection, including "-1".
+	if (typeof exponent === "string") {
+		exponent = Number(exponent);
+	}
+
 	let e = exponent,
 		num,
 		result = [],
