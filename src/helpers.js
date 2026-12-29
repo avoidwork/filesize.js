@@ -634,9 +634,11 @@ export function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 			scaled = nearest;
 		} else {
 			// It can land just below a half as well (1.005 * 100 is 100.49999999999999),
-			// which round would then round down. Only a real half divides back to `val`.
+			// which round would then round down. Use the same ulp tolerance as the
+			// whole-number guard above so a genuine half is detected even when the
+			// scaled value lands a few ulps off it.
 			const half = Math.floor(scaled) + 0.5;
-			if (half / p === val) {
+			if (Math.abs(scaled - half) <= 4 * Number.EPSILON * Math.abs(scaled)) {
 				scaled = half;
 			}
 		}
