@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.42
+ * @version 11.0.43
  */
 'use strict';
 
@@ -335,7 +335,7 @@ function calculateBigIntExponent(num, e, exponent, isDecimal, precision) {
 
 	if (e > 8) {
 		if (precision > 0) {
-			precision += 8 - e;
+			precision = validatePrecision(precision) + 8 - e;
 		}
 		return { e: 8, precision };
 	}
@@ -662,7 +662,7 @@ function calculateExponent(num, e, exponent, isDecimal, precision) {
 
 	if (e > 8) {
 		if (precision > 0) {
-			precision += 8 - e;
+			precision = validatePrecision(precision) + 8 - e;
 		}
 		return { e: 8, precision };
 	}
