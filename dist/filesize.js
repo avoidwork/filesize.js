@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.43
+ * @version 11.0.44
  */
 // Error Messages
 const INVALID_NUMBER = "Invalid number";
@@ -693,6 +693,15 @@ function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 		const nearest = Math.round(scaled);
 		if (Math.abs(scaled - nearest) <= 4 * Number.EPSILON * Math.abs(scaled)) {
 			scaled = nearest;
+		} else {
+			// It can land just below a half as well (1.005 * 100 is 100.49999999999999),
+			// which round would then round down. Use the same ulp tolerance as the
+			// whole-number guard above so a genuine half is detected even when the
+			// scaled value lands a few ulps off it.
+			const half = Math.floor(scaled) + 0.5;
+			if (Math.abs(scaled - half) <= 4 * Number.EPSILON * Math.abs(scaled)) {
+				scaled = half;
+			}
 		}
 		r = roundingFunc(scaled) / p;
 	}
