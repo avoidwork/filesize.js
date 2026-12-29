@@ -107,6 +107,18 @@ above 8 to 8. A string exponent MUST be coerced to a number first.
 - **WHEN** `filesize(1024, {exponent: "1"})` is called
 - **THEN** the result is `"1.02 kB"`
 
+#### Scenario: String "-1" exponent is treated as automatic
+
+- **WHEN** `filesize(999999, {exponent: "-1"})` is called
+- **THEN** the result is `"1 MB"` (the string "-1" is treated as the automatic
+  sentinel, matching the numeric `-1`)
+
+#### Scenario: String "-1" exponent auto-increments bits
+
+- **WHEN** `filesize(128, {exponent: "-1", bits: true})` is called
+- **THEN** the result is `"1.02 kbit"` (the string "-1" still auto-increments
+  the unit for bits, matching the numeric `-1`)
+
 #### Scenario: Exponent above 8 clamps to 8
 
 - **WHEN** `filesize(1024, {exponent: 99})` is called
