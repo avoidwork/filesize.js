@@ -270,7 +270,7 @@ export function calculateBigIntExponent(num, e, exponent, isDecimal, precision) 
 
 	if (e > 8) {
 		if (precision > 0) {
-			precision += 8 - e;
+			precision = validatePrecision(precision) + 8 - e;
 		}
 		return { e: 8, precision };
 	}
@@ -597,7 +597,7 @@ export function calculateExponent(num, e, exponent, isDecimal, precision) {
 
 	if (e > 8) {
 		if (precision > 0) {
-			precision += 8 - e;
+			precision = validatePrecision(precision) + 8 - e;
 		}
 		return { e: 8, precision };
 	}
