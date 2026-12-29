@@ -384,16 +384,16 @@ npm run test:watch    # Live test watching
 The hook is `.husky/pre-commit`, installed by husky via the `prepare` npm script (`core.hooksPath` = `.husky/_`). Its body is:
 
 ```
-npm run build && npm run coverage
+npm test
 ```
 
-The `npm run coverage` script regenerates `coverage.txt` via `node --test --experimental-test-coverage`. Because the hook runs `npm run build` first, a build failure fails the commit. The hook does **not** run `git add -A`, so files it regenerates are **not** staged automatically — stage them explicitly before committing.
+`npm test` runs `npm run lint` (oxlint + oxfmt check) followed by `node --test --experimental-test-coverage` across the suite. The hook does **not** run `git add -A`, so files it regenerates (e.g. `coverage.txt`) are **not** staged automatically — stage them explicitly before committing.
 
 Do not "fix" a hook-modified file by amending: §1.3 forbids amending outright. If a commit lands with content you did not intend to stage, add a follow-up commit instead.
 
 ### 8.3 Pre-commit Runs Tests
 
-The hook gates on tests indirectly: `npm run coverage` runs `node --test` across the whole suite, and `set -o pipefail` propagates a test failure through the `grep`/redirect pipeline so the commit fails. A commit can therefore fail on test failures or build failures.
+The hook gates on tests directly: `npm test` runs `npm run lint` followed by `node --test` across the whole suite, so a lint or test failure fails the commit. The hook does not run the build.
 
 There is no coverage *threshold* gate beyond the `--experimental-test-coverage` report — the report is regenerated and committed, but no minimum is enforced beyond the project's 100% convention. "100% coverage" is a review convention, not an automated check.
 
