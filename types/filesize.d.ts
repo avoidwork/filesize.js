@@ -55,14 +55,19 @@ export interface FilesizeObject {
  */
 export type FilesizeArray = [number | string, string];
 
+type FilesizeReturnForOutput<Output> =
+  Output extends undefined ? string :
+  Output extends "object" ? FilesizeObject :
+  Output extends "array" ? FilesizeArray :
+  Output extends "exponent" ? number :
+  string;
+
 /**
- * Return type based on output option
+ * Return type based on the possible output options.
  */
 export type FilesizeReturn<T extends FilesizeOptions = {}> =
-  T['output'] extends "object" ? FilesizeObject :
-  T['output'] extends "array" ? FilesizeArray :
-  T['output'] extends "exponent" ? number :
-  string;
+  T extends { output: infer Output } ? FilesizeReturnForOutput<Output> :
+  string | FilesizeReturnForOutput<T['output']>;
 
 /**
  * Converts a file size in bytes to a human-readable string with appropriate units
