@@ -507,9 +507,10 @@ export function applyNumberFormatting(
 			const numeric = Number(result);
 			const scaled = numeric * p;
 			// Scaling 1.15 by 100 falls just short of 115. Skip a second rounding
-			// only if the nearest multiple gives back the exact input.
+			// for integers or when the nearest multiple gives back the exact input.
 			const nearest = Math.round(scaled) / p;
-			result = nearest === numeric ? numeric : roundingFunc(scaled) / p;
+			result =
+				Number.isInteger(numeric) || nearest === numeric ? numeric : roundingFunc(scaled) / p;
 		}
 
 		// Expand scientific notation to full decimal so pathological values like
@@ -623,7 +624,8 @@ export function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 		p = 1;
 	}
 	let r;
-	if (p === 1) {
+	// Scaling an integer to round its fractional digits can overflow even when the value is finite.
+	if (p === 1 || (p > 1 && Number.isInteger(val))) {
 		r = roundingFunc(val);
 	} else {
 		let scaled = val * p;
