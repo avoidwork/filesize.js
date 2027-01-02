@@ -39,9 +39,12 @@ describe("filesize", () => {
 		});
 
 		it("should retain zero precision when a locale is requested", () => {
-			assert.strictEqual(filesize(0, { locale: "de-DE", precision: 3 }), "0.00 B");
-			assert.strictEqual(filesize(0, { locale: "de-DE", precision: 3, pad: true }), "0.00 B");
-			assert.strictEqual(filesize(0, { locale: true, precision: 3 }), "0.00 B");
+			assert.strictEqual(filesize(0, { locale: "de-DE", precision: 3 }), "0,00 B");
+			assert.strictEqual(filesize(0, { locale: "de-DE", precision: 3, pad: true }), "0,00 B");
+			assert.strictEqual(
+				filesize(0, { locale: true, precision: 3 }),
+				`${new Intl.NumberFormat(undefined, { minimumFractionDigits: 2 }).format(0)} B`,
+			);
 			assert.strictEqual(filesize(0, { separator: ",", precision: 3, pad: true }), "0,00 B");
 		});
 
@@ -418,6 +421,56 @@ describe("filesize", () => {
 			assert.strictEqual(filesize(1234567, { precision: 6, locale: "de-DE" }), "1,23457 MB");
 		});
 
+		it("should keep trailing zeros that precision asks for with a locale", () => {
+			assert.strictEqual(filesize(1200, { precision: 4, locale: "de-DE" }), "1,200 kB");
+			assert.strictEqual(filesize(1200, { precision: 4, locale: "en-US" }), "1.200 kB");
+			assert.strictEqual(filesize(-1200, { precision: 4, locale: "de-DE" }), "-1,200 kB");
+			assert.strictEqual(filesize(1000000, { precision: 3, locale: "en-US" }), "1.00 MB");
+			assert.strictEqual(
+				filesize(1, { exponent: 2, precision: 3, locale: "de-DE" }),
+				"0,00000100 MB",
+			);
+			assert.strictEqual(filesize(-0.004, { precision: 2, locale: "de-DE" }), "-0,0 B");
+		});
+
+		it("should keep precision digits when pad asks for fewer, and pad when it asks for more", () => {
+			assert.strictEqual(
+				filesize(1200, { precision: 4, pad: true, round: 2, locale: "de-DE" }),
+				"1,200 kB",
+			);
+			assert.strictEqual(
+				filesize(1200, { precision: 2, pad: true, round: 5, locale: "de-DE" }),
+				"1,20000 kB",
+			);
+		});
+
+		it("should let localeOptions override the precision fraction digits", () => {
+			assert.strictEqual(
+				filesize(1200, {
+					precision: 4,
+					locale: "de-DE",
+					localeOptions: { maximumFractionDigits: 1 },
+				}),
+				"1,2 kB",
+			);
+			assert.strictEqual(
+				filesize(1200, {
+					precision: 4,
+					locale: "de-DE",
+					localeOptions: { minimumFractionDigits: 0 },
+				}),
+				"1,2 kB",
+			);
+			assert.strictEqual(
+				filesize(0, {
+					precision: 3,
+					locale: "en-US",
+					localeOptions: { style: "currency", currency: "USD" },
+				}),
+				"$0.00 B",
+			);
+		});
+
 		it("should keep the decimals with the system locale", () => {
 			assert.strictEqual(
 				filesize(1234567, { round: 4, locale: true, output: "array" })[0],
@@ -516,7 +569,7 @@ describe("filesize", () => {
 			for (const value of [1234, -1234]) {
 				assert.strictEqual(
 					filesize(value, { locale: true, precision: 6, exponent: 0 }),
-					`${new Intl.NumberFormat().format(value)} B`,
+					`${new Intl.NumberFormat(undefined, { minimumFractionDigits: 2 }).format(value)} B`,
 				);
 				assert.strictEqual(
 					filesize(value, { locale: true, precision: 6, exponent: 0, pad: true }),
