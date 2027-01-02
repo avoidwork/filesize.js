@@ -628,7 +628,7 @@ export function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 	// Note: for large integers this passthrough can differ from the scaled path below in the
 	// last digit, because `val * p` loses low-order digits to float precision at large
 	// magnitudes (e.g. Number.MAX_VALUE with standard "iec" and round 1). Both are defensible;
-	// the passthrough is simpler and consistent with round 0. Documented in the PR 504 changelog note.
+	// the passthrough is simpler and consistent with round 0.
 	if (p === 1 || (p > 1 && Number.isInteger(val))) {
 		r = roundingFunc(val);
 	} else {
