@@ -468,14 +468,41 @@ export function applyNumberFormatting(
 	const localePad =
 		pad && round > 0 ? { minimumFractionDigits: round, maximumFractionDigits: round } : undefined;
 
-	// Strings from toPrecision ignore toLocaleString; preserve zero strings
-	// so their precision (e.g. "0.00") is retained. "-0" becomes the number -0,
-	// which the locale formatter prints with its own minus sign.
+	// A precision result arrives as a string (e.g. "1.200") whose fraction
+	// digits are the significant digits the caller asked for. Parsing it for
+	// the locale formatter drops trailing zeros, and a zero string used to
+	// skip the locale entirely, so count the digits and ask the formatter to
+	// keep at least that many (or the pad width, when that is larger, which
+	// is what the non-locale padding below does). Scientific notation keeps
+	// the existing expansion behavior, and a style or notation in
+	// localeOptions keeps its own fraction-digit defaults.
+	let precisionDigits;
 	if (
 		(locale === true || locale.length > 0) &&
-		typeof result === "string" &&
-		(Number(result) !== 0 || negativeZero)
+		typeof value === "string" &&
+		!value.includes(E) &&
+		(locale === true || (!localeOptions.style && !localeOptions.notation))
 	) {
+		const dot = value.indexOf(PERIOD);
+		precisionDigits = dot === -1 ? 0 : value.length - dot - 1;
+		if (pad && round > precisionDigits) {
+			precisionDigits = round;
+		}
+		// An explicit maximum in localeOptions still wins; cap the minimum
+		// at it so the formatter does not throw for minimum > maximum.
+		const maximum = locale === true ? undefined : localeOptions.maximumFractionDigits;
+		if (maximum !== undefined && precisionDigits > maximum) {
+			precisionDigits = maximum;
+		}
+	}
+	const precisionOptions =
+		precisionDigits === undefined ? undefined : { minimumFractionDigits: precisionDigits };
+
+	// Strings from toPrecision ignore toLocaleString, so parse them for the
+	// locale formatter; precisionOptions above keeps their trailing zeros.
+	// "-0" becomes the number -0, which the locale formatter prints with its
+	// own minus sign.
+	if ((locale === true || locale.length > 0) && typeof result === "string") {
 		result = parseFloat(result);
 	}
 
@@ -492,11 +519,18 @@ export function applyNumberFormatting(
 			? { maximumFractionDigits: 20 }
 			: undefined;
 
-	// Apply locale formatting
+	// Apply locale formatting. precisionOptions already accounts for the pad
+	// width, so localePad (which also caps the maximum at round) must not
+	// override it and truncate the precision digits again.
 	if (locale === true) {
-		result = result.toLocaleString(undefined, localePad || localeDigits);
+		result = result.toLocaleString(undefined, precisionOptions || localePad || localeDigits);
 	} else if (locale.length > 0) {
-		result = formatLocale(result, locale, { ...localeDigits, ...localeOptions, ...localePad });
+		result = formatLocale(result, locale, {
+			...localeDigits,
+			...precisionOptions,
+			...localeOptions,
+			...(precisionOptions ? undefined : localePad),
+		});
 	} else {
 		// Round before separator replacement to ensure excess decimal places
 		// are truncated when pad is also set (fixes padding + separator bug).
