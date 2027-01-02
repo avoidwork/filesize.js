@@ -625,6 +625,10 @@ export function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 	}
 	let r;
 	// Scaling an integer to round its fractional digits can overflow even when the value is finite.
+	// Note: for large integers this passthrough preserves the true value, while the scaled
+	// path below introduces a last-digit error because `val * p` loses low-order digits to
+	// float precision at large magnitudes (e.g. Number.MAX_VALUE with standard "iec" and
+	// round 1: the scaled path yields ...827e+284, the true value is ...829e+284).
 	if (p === 1 || (p > 1 && Number.isInteger(val))) {
 		r = roundingFunc(val);
 	} else {
