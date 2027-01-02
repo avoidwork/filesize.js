@@ -240,6 +240,33 @@ describe("filesize", () => {
 			assert.strictEqual(filesize(1536, { roundingMethod: "round" }), "1.54 kB");
 		});
 
+		it("should apply floor and ceil to negative values as Math does", () => {
+			// Math.ceil(-1.024) is -1 and Math.floor(-1.024) is -2.
+			assert.strictEqual(filesize(-1024, { roundingMethod: "ceil", round: 0 }), "-1 kB");
+			assert.strictEqual(filesize(-1024, { roundingMethod: "floor", round: 0 }), "-2 kB");
+			assert.strictEqual(filesize(-1536, { roundingMethod: "ceil" }), "-1.53 kB");
+			assert.strictEqual(filesize(-1536, { roundingMethod: "floor" }), "-1.54 kB");
+			// Flooring -999.999 kB reaches -1000 kB, which is -1 MB.
+			assert.strictEqual(filesize(-999999, { roundingMethod: "floor", round: 0 }), "-1 MB");
+			assert.strictEqual(filesize(-999999, { roundingMethod: "ceil", round: 0 }), "-999 kB");
+			assert.strictEqual(
+				filesize(-1536, { precision: 2, roundingMethod: "ceil" }),
+				"-1.5 kB",
+			);
+			assert.strictEqual(
+				filesize(-1536, { precision: 2, roundingMethod: "floor" }),
+				"-1.6 kB",
+			);
+			assert.strictEqual(
+				filesize(-1536, { separator: ",", pad: true, roundingMethod: "ceil" }),
+				"-1,53 kB",
+			);
+			assert.strictEqual(
+				filesize(-1536, { separator: ",", pad: true, roundingMethod: "floor" }),
+				"-1,54 kB",
+			);
+		});
+
 		it("should floor a value just below a unit in the unit below it", () => {
 			assert.strictEqual(filesize(999999999999999, { roundingMethod: "floor" }), "999.99 TB");
 			assert.strictEqual(

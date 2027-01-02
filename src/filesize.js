@@ -127,6 +127,18 @@ export function filesize(
 		throw new TypeError(INVALID_ROUND);
 	}
 
+	// Rounding runs on the magnitude, with the sign restored afterwards, so
+	// floor and ceil swap for a negative value: Math.ceil(-1.024) is -1, which
+	// is the magnitude floored, and Math.floor(-1.024) is -2, the magnitude
+	// ceiled. decorateResult() rounds the signed value, so it keeps the
+	// original function.
+	const magnitudeRoundingFunc =
+		neg && roundingMethod === FLOOR
+			? Math.ceil
+			: neg && roundingMethod === CEIL
+				? Math.floor
+				: roundingFunc;
+
 	if (neg) {
 		num = -num;
 	}
@@ -212,7 +224,7 @@ export function filesize(
 				? Math.max(0, precisionDecimals)
 				: Math.min(20, precisionDecimals)
 			: Math.max(0, round);
-	const rounded = applyRounding(val, ceil, e, decimals, roundingFunc, autoExponent);
+	const rounded = applyRounding(val, ceil, e, decimals, magnitudeRoundingFunc, autoExponent);
 	result[0] = rounded.value;
 	e = rounded.e;
 
@@ -226,7 +238,7 @@ export function filesize(
 			isDecimal,
 			bits,
 			ceil,
-			roundingFunc,
+			magnitudeRoundingFunc,
 			round,
 			exponent,
 		);
