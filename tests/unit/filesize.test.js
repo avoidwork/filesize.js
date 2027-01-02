@@ -1060,6 +1060,15 @@ describe("filesize", () => {
 				assert.strictEqual(filesize(-2, { fullform: true }), "-2 bytes");
 			});
 
+			it("should keep large integers finite when rounding and padding", () => {
+				const digits = "1" + "0".repeat(305);
+				assert.strictEqual(filesize(1e308, { exponent: 1, round: 4 }), digits + " kB");
+				assert.strictEqual(
+					filesize(1e308, { exponent: 1, round: 4, pad: true, separator: "," }),
+					digits + ",0000 kB",
+				);
+			});
+
 			it("should not leak scientific notation for extreme values", () => {
 				const result = filesize(Number.MAX_VALUE);
 				assert(!result.includes("e+"), `Result "${result}" contains scientific notation`);
