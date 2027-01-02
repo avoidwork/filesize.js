@@ -1,9 +1,9 @@
 /**
  * filesize
  *
- * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
+ * @copyright 2027 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 11.0.45
+ * @version 11.0.46
  */
 'use strict';
 
@@ -572,9 +572,10 @@ function applyNumberFormatting(
 			const numeric = Number(result);
 			const scaled = numeric * p;
 			// Scaling 1.15 by 100 falls just short of 115. Skip a second rounding
-			// only if the nearest multiple gives back the exact input.
+			// for integers or when the nearest multiple gives back the exact input.
 			const nearest = Math.round(scaled) / p;
-			result = nearest === numeric ? numeric : roundingFunc(scaled) / p;
+			result =
+				Number.isInteger(numeric) || nearest === numeric ? numeric : roundingFunc(scaled) / p;
 		}
 
 		// Expand scientific notation to full decimal so pathological values like
@@ -688,7 +689,12 @@ function applyRounding(val, ceil, e, round, roundingFunc, autoExponent) {
 		p = 1;
 	}
 	let r;
-	if (p === 1) {
+	// Scaling an integer to round its fractional digits can overflow even when the value is finite.
+	// Note: for large integers this passthrough preserves the true value, while the scaled
+	// path below introduces a last-digit error because `val * p` loses low-order digits to
+	// float precision at large magnitudes (e.g. Number.MAX_VALUE with standard "iec" and
+	// round 1: the scaled path yields ...827e+284, the true value is ...829e+284).
+	if (p === 1 || (p > 1 && Number.isInteger(val))) {
 		r = roundingFunc(val);
 	} else {
 		let scaled = val * p;
